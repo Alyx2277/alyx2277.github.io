@@ -71,6 +71,151 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-实体状态机设计（1）" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/07/04/%E5%AE%9E%E4%BD%93%E7%8A%B6%E6%80%81%E6%9C%BA%E8%AE%BE%E8%AE%A1%EF%BC%881%EF%BC%89/" class="article-date">
+  <time class="dt-published" datetime="2026-07-03T16:00:00.000Z" itemprop="datePublished">2026-07-04</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/07/04/%E5%AE%9E%E4%BD%93%E7%8A%B6%E6%80%81%E6%9C%BA%E8%AE%BE%E8%AE%A1%EF%BC%881%EF%BC%89/">实体状态机设计（1）</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1 id="实体状态机设计（1）"><a href="#实体状态机设计（1）" class="headerlink" title="实体状态机设计（1）"></a>实体状态机设计（1）</h1><p>使用节点式的方式来设计实体状态机</p>
+<p>脚本部分分为</p>
+<ul>
+<li><p>状态脚本</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line">状态类是所有状态的基类，提供基础的方法和切换信号</span><br><span class="line"><span class="comment"># state.gd</span></span><br><span class="line">class_name State extends Node</span><br><span class="line"></span><br><span class="line"><span class="comment"># 切换状态的信号</span></span><br><span class="line">signal  switch_state(state: State)</span><br><span class="line"></span><br><span class="line">func enter_state() -&gt; void:</span><br><span class="line">	<span class="keyword">pass</span></span><br><span class="line"></span><br><span class="line">func exit_state() -&gt; void:</span><br><span class="line">	<span class="keyword">pass</span></span><br><span class="line"></span><br><span class="line">func update(_delta: <span class="built_in">float</span>) -&gt; void:</span><br><span class="line">	<span class="keyword">pass</span></span><br><span class="line"></span><br><span class="line">func physics_update(_delta: <span class="built_in">float</span>) -&gt; void:</span><br><span class="line">	<span class="keyword">pass</span></span><br><span class="line"></span><br></pre></td></tr></table></figure>
+</li>
+<li><p>状态机脚本</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br></pre></td><td class="code"><pre><span class="line">状态机是管理状态的具体部分</span><br><span class="line">包含初始化状态、记录当前状态、更新状态、更新物理状态</span><br><span class="line"><span class="comment"># state_machine.gd</span></span><br><span class="line">class_name StateMachine extends Node</span><br><span class="line"><span class="comment"># 导出变量来存储初始化状态</span></span><br><span class="line"><span class="meta">@export var initial_state: State</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 当前状态的引用</span></span><br><span class="line">var active_state: State:</span><br><span class="line">	<span class="built_in">set</span>(new_value):</span><br><span class="line">		active_state = new_value</span><br><span class="line">		<span class="built_in">print</span>(<span class="string">&quot;Changed to &quot;</span>,active_state.name)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 在ready函数中遍历所有状态</span></span><br><span class="line"><span class="comment"># 把switch_state 与 change_state函数链接，由状态机来处理</span></span><br><span class="line">func _ready() -&gt; void:</span><br><span class="line">	<span class="keyword">for</span> child_state: State <span class="keyword">in</span> get_children():</span><br><span class="line">		child_state.switch_state.connect(change_state)</span><br><span class="line">		</span><br><span class="line">	change_state(initial_state)</span><br><span class="line">		</span><br><span class="line">func _process(delta: <span class="built_in">float</span>) -&gt; void:</span><br><span class="line">	<span class="comment"># 如果激活状态，更新状态</span></span><br><span class="line">	<span class="keyword">if</span> active_state:</span><br><span class="line">		active_state.update(delta)</span><br><span class="line"></span><br><span class="line">func _physics_process(delta: <span class="built_in">float</span>) -&gt; void:</span><br><span class="line">	<span class="keyword">if</span> active_state:</span><br><span class="line">		active_state.physics_update(delta)</span><br><span class="line"></span><br><span class="line">func change_state(new_state: State) -&gt; void:</span><br><span class="line">	<span class="keyword">if</span> new_state == active_state:</span><br><span class="line">		<span class="keyword">return</span></span><br><span class="line">	</span><br><span class="line">	<span class="comment"># 退出当前状态</span></span><br><span class="line">	<span class="keyword">if</span> active_state:</span><br><span class="line">		active_state.exit_state()</span><br><span class="line">		</span><br><span class="line">	<span class="comment"># 配置为新状态</span></span><br><span class="line">	active_state = new_state</span><br><span class="line">	</span><br><span class="line">	<span class="comment"># 进入新状态</span></span><br><span class="line">	<span class="keyword">if</span> active_state:</span><br><span class="line">		active_state.enter_state()</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+</li>
+<li><p>动作脚本</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line">以站立和行走状态为例，具体状态脚本有进入状态、触发更新状态信号两个部分</span><br><span class="line"><span class="comment"># Idle_state.gd</span></span><br><span class="line">extends State</span><br><span class="line"></span><br><span class="line"><span class="meta">@export var walk_state: State</span></span><br><span class="line"></span><br><span class="line">func enter_state() -&gt; void:</span><br><span class="line">	<span class="keyword">pass</span> <span class="comment"># play animation</span></span><br><span class="line">	</span><br><span class="line">func update(_delta: <span class="built_in">float</span>) -&gt; void:</span><br><span class="line">	<span class="keyword">if</span> Input.get_vector(</span><br><span class="line">		<span class="string">&quot;ui_left&quot;</span>, <span class="string">&quot;ui_right&quot;</span>, <span class="string">&quot;ui_down&quot;</span>, <span class="string">&quot;ui_up&quot;</span>) != Vector2.ZERO:</span><br><span class="line">			switch_state.emit(walk_state)</span><br><span class="line">	</span><br><span class="line"><span class="comment"># walk_state.gd</span></span><br><span class="line">extends State</span><br><span class="line"></span><br><span class="line"><span class="meta">@export var idle_state: State</span></span><br><span class="line"></span><br><span class="line">func enter_state() -&gt; void:</span><br><span class="line">	<span class="keyword">pass</span> <span class="comment"># play animation</span></span><br><span class="line">	</span><br><span class="line">func update(_delta: <span class="built_in">float</span>) -&gt; void:</span><br><span class="line">	<span class="keyword">if</span> Input.get_vector(</span><br><span class="line">		<span class="string">&quot;ui_left&quot;</span>, <span class="string">&quot;ui_right&quot;</span>, <span class="string">&quot;ui_down&quot;</span>, <span class="string">&quot;ui_up&quot;</span>) == Vector2.ZERO:</span><br><span class="line">			switch_state.emit(idle_state)</span><br></pre></td></tr></table></figure>
+
+<h3 id="流程一：静止（Idle）切换到行走（Walk）"><a href="#流程一：静止（Idle）切换到行走（Walk）" class="headerlink" title="流程一：静止（Idle）切换到行走（Walk）"></a>流程一：静止（Idle）切换到行走（Walk）</h3><p>假设当前角色处于 <code>Idle</code> 状态，玩家按下了方向键。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>执行位置</th>
+<th>具体动作与代码逻辑</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1. 输入检测</strong></td>
+<td><code>Idle_state.gd</code></td>
+<td>引擎调用 <code>active_state.update(delta)</code>，实际执行 <code>Idle_state</code> 的 <code>update</code> 方法。代码检测到输入向量 <strong>不等于</strong> <code>Vector2.ZERO</code>。</td>
+</tr>
+<tr>
+<td><strong>2. 发起切换</strong></td>
+<td><code>Idle_state.gd</code></td>
+<td>执行 <code>switch_state.emit(walk_state)</code>。<strong>注意</strong>：此时 <code>Idle</code> 并不知道状态机是谁，它只是把信号抛出去。</td>
+</tr>
+<tr>
+<td><strong>3. 信号拦截</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>由于提前绑定了信号，状态机立刻捕获到这个信号，并调用 <code>change_state(walk_state)</code>。</td>
+</tr>
+<tr>
+<td><strong>4. 退出旧状态</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>判断新旧状态不同，执行 <code>active_state.exit_state()</code>，即调用 <code>Idle_state</code> 的 <code>exit_state</code>（比如停止待机动画）。</td>
+</tr>
+<tr>
+<td><strong>5. 更新引用</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>执行 <code>active_state = new_state</code>，此时激活状态变为 <code>Walk</code>，控制台打印 <code>&quot;Changed to Walk&quot;</code>。</td>
+</tr>
+<tr>
+<td><strong>6. 进入新状态</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>执行 <code>active_state.enter_state()</code>，即调用 <code>Walk_state</code> 的 <code>enter_state</code>（比如播放行走动画）。</td>
+</tr>
+<tr>
+<td><strong>7. 下一帧生效</strong></td>
+<td>-</td>
+<td>从下一帧开始，<code>_process</code> 和 <code>_physics_process</code> 透传的对象变成了 <code>Walk_state</code>，角色的移动逻辑正式开始。</td>
+</tr>
+</tbody></table>
+<h3 id="流程二：行走（Walk）切换回静止（Idle）"><a href="#流程二：行走（Walk）切换回静止（Idle）" class="headerlink" title="流程二：行走（Walk）切换回静止（Idle）"></a>流程二：行走（Walk）切换回静止（Idle）</h3><p>假设当前角色处于 <code>Walk</code> 状态，玩家松开了所有方向键。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>执行位置</th>
+<th>具体动作与代码逻辑</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1. 输入检测</strong></td>
+<td><code>Walk_state.gd</code></td>
+<td>引擎调用 <code>active_state.update(delta)</code>，执行 <code>Walk_state</code> 的 <code>update</code>。代码检测到输入向量 <strong>等于</strong> <code>Vector2.ZERO</code>。</td>
+</tr>
+<tr>
+<td><strong>2. 发起切换</strong></td>
+<td><code>Walk_state.gd</code></td>
+<td>执行 <code>switch_state.emit(idle_state)</code>，请求切换回静止状态。</td>
+</tr>
+<tr>
+<td><strong>3. 信号拦截</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>状态机再次捕获信号，调用 <code>change_state(idle_state)</code>。</td>
+</tr>
+<tr>
+<td><strong>4. 退出旧状态</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>执行 <code>active_state.exit_state()</code>，调用 <code>Walk_state</code> 的 <code>exit_state</code>（停止走路粒子特效或脚步声）。</td>
+</tr>
+<tr>
+<td><strong>5. 更新引用</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td><code>active_state = idle_state</code>，控制台打印 <code>&quot;Changed to Idle&quot;</code>。</td>
+</tr>
+<tr>
+<td><strong>6. 进入新状态</strong></td>
+<td><code>StateMachine.gd</code></td>
+<td>执行 <code>active_state.enter_state()</code>，调用 <code>Idle_state</code> 的 <code>enter_state</code>（播放待机动画，重置呼吸参数等）。</td>
+</tr>
+<tr>
+<td><strong>7. 下一帧生效</strong></td>
+<td>-</td>
+<td>下一帧起，<code>_process</code> 执行 <code>Idle</code> 的逻辑，角色停止移动。</td>
+</tr>
+</tbody></table>
+<p>未来会在这个状态机基底上，进行角色运动的设计</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="http://example.com/2026/07/04/%E5%AE%9E%E4%BD%93%E7%8A%B6%E6%80%81%E6%9C%BA%E8%AE%BE%E8%AE%A1%EF%BC%881%EF%BC%89/" data-id="cuid5hp3nZhBgME9RAOA_uyrp" data-title="实体状态机设计（1）" class="article-share-link"><span class="fa fa-share">Share</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91/" rel="tag">游戏开发</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-Godot项目架构建议与实体创建建议" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/06/24/Godot%E9%A1%B9%E7%9B%AE%E6%9E%B6%E6%9E%84%E5%BB%BA%E8%AE%AE%E4%B8%8E%E5%AE%9E%E4%BD%93%E5%88%9B%E5%BB%BA%E5%BB%BA%E8%AE%AE/" class="article-date">
@@ -124,7 +269,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="http://example.com/2026/06/24/Godot%E9%A1%B9%E7%9B%AE%E6%9E%B6%E6%9E%84%E5%BB%BA%E8%AE%AE%E4%B8%8E%E5%AE%9E%E4%BD%93%E5%88%9B%E5%BB%BA%E5%BB%BA%E8%AE%AE/" data-id="cuidWEmic1GASoh0l6bx9S4ek" data-title="Godot项目架构建议与实体创建建议" class="article-share-link"><span class="fa fa-share">Share</span></a>
+      <a data-url="http://example.com/2026/06/24/Godot%E9%A1%B9%E7%9B%AE%E6%9E%B6%E6%9E%84%E5%BB%BA%E8%AE%AE%E4%B8%8E%E5%AE%9E%E4%BD%93%E5%88%9B%E5%BB%BA%E5%BB%BA%E8%AE%AE/" data-id="cuid3cpprwhN1kLfkNJQcTY3S" data-title="Godot项目架构建议与实体创建建议" class="article-share-link"><span class="fa fa-share">Share</span></a>
       
       
       
@@ -179,7 +324,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="http://example.com/2026/06/18/%E8%8A%82%E5%A5%8F%E6%B8%B8%E6%88%8F%E6%A1%86%E6%9E%B6%E7%90%86%E8%A7%A3/" data-id="cuidCHVuUljBJRSNTMkNOufEP" data-title="节奏游戏框架理解" class="article-share-link"><span class="fa fa-share">Share</span></a>
+      <a data-url="http://example.com/2026/06/18/%E8%8A%82%E5%A5%8F%E6%B8%B8%E6%88%8F%E6%A1%86%E6%9E%B6%E7%90%86%E8%A7%A3/" data-id="cuidOWrBijp3ozqq1jRv_Hbor" data-title="节奏游戏框架理解" class="article-share-link"><span class="fa fa-share">Share</span></a>
       
       
       
@@ -304,7 +449,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="http://example.com/2026/06/17/%E4%B8%80%E8%88%AC%E7%9A%84%E6%A6%82%E5%BF%B5/" data-id="cuidrpy4odiMbd8r9fdGB-crP" data-title="一般的概念" class="article-share-link"><span class="fa fa-share">Share</span></a>
+      <a data-url="http://example.com/2026/06/17/%E4%B8%80%E8%88%AC%E7%9A%84%E6%A6%82%E5%BF%B5/" data-id="cuidATx2Igy7r0UC9A-O3IdQc" data-title="一般的概念" class="article-share-link"><span class="fa fa-share">Share</span></a>
       
       
       
@@ -370,7 +515,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="http://example.com/2026/06/16/%E7%99%BE%E6%97%A5%E5%8D%9A%E5%AE%A2%E8%AE%A1%E5%88%92/" data-id="cuid2rnlyzApNLKL2yS0W9xh7" data-title="百日博客计划" class="article-share-link"><span class="fa fa-share">Share</span></a>
+      <a data-url="http://example.com/2026/06/16/%E7%99%BE%E6%97%A5%E5%8D%9A%E5%AE%A2%E8%AE%A1%E5%88%92/" data-id="cuidK-a8XxoryCBwk_yQxOGZY" data-title="百日博客计划" class="article-share-link"><span class="fa fa-share">Share</span></a>
       
       
       
@@ -416,7 +561,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">Archives</h3>
     <div class="widget">
-      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/06/">June 2026</a></li></ul>
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/07/">July 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/06/">June 2026</a></li></ul>
     </div>
   </div>
 
@@ -427,6 +572,10 @@
     <h3 class="widget-title">Recent Posts</h3>
     <div class="widget">
       <ul>
+        
+          <li>
+            <a href="/2026/07/04/%E5%AE%9E%E4%BD%93%E7%8A%B6%E6%80%81%E6%9C%BA%E8%AE%BE%E8%AE%A1%EF%BC%881%EF%BC%89/">实体状态机设计（1）</a>
+          </li>
         
           <li>
             <a href="/2026/06/24/Godot%E9%A1%B9%E7%9B%AE%E6%9E%B6%E6%9E%84%E5%BB%BA%E8%AE%AE%E4%B8%8E%E5%AE%9E%E4%BD%93%E5%88%9B%E5%BB%BA%E5%BB%BA%E8%AE%AE/">Godot项目架构建议与实体创建建议</a>
